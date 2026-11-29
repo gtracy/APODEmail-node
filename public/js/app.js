@@ -1,4 +1,97 @@
+// MANDATORY: Feature detect 'popover' on HTMLElement.prototype.
+if (typeof HTMLElement !== 'undefined' && !Object.hasOwn(HTMLElement.prototype, 'popover')) {
+    import('https://unpkg.com/@oddbird/popover-polyfill@latest/dist/popover.min.js');
+}
+
+const copyTimers = new WeakMap();
+let lastCopyMessage = '';
+
+function legacyCopy(text) {
+    const previousFocus = document.activeElement;
+    const field = Object.assign(document.createElement('textarea'), { value: text });
+    field.setAttribute('readonly', '');
+    field.style.cssText = 'position:fixed;inset-block-start:0;opacity:0';
+    document.body.append(field);
+    field.select();
+    try {
+        return document.execCommand('copy');
+    } finally {
+        field.remove();
+        previousFocus?.focus({ preventScroll: true });
+    }
+}
+
+function reportCopy(button, ok) {
+    const tip = button.nextElementSibling;
+    if (!tip) return;
+    clearTimeout(copyTimers.get(button));
+    button.removeAttribute('data-copied');
+    button.removeAttribute('data-failed');
+    let message = ok ? 'Copied' : 'Copy failed';
+    if (message === lastCopyMessage) message += '\u00A0';
+    lastCopyMessage = message;
+    tip.textContent = '';
+    void button.offsetWidth;
+    button.setAttribute(ok ? 'data-copied' : 'data-failed', '');
+    requestAnimationFrame(() => {
+        tip.textContent = message;
+    });
+    copyTimers.set(
+        button,
+        setTimeout(() => {
+            button.removeAttribute('data-copied');
+            button.removeAttribute('data-failed');
+            tip.textContent = '';
+        }, 2000)
+    );
+}
+
+async function copyFromTarget(button, target) {
+    const text = target.matches('input, textarea') ? target.value : target.innerText.trim();
+    if (!text) return;
+    try {
+        try {
+            await navigator.clipboard.writeText(text);
+        } catch {
+            if (!legacyCopy(text)) throw new Error('Copy failed');
+        }
+        reportCopy(button, true);
+    } catch {
+        reportCopy(button, false);
+    }
+}
+
+document.addEventListener(
+    'command',
+    (event) => {
+        if (event.command && event.command.startsWith('--copy')) {
+            copyFromTarget(event.source, event.target);
+        }
+    },
+    true
+);
+
+if (typeof window !== 'undefined' && !('CommandEvent' in window)) {
+    document.addEventListener('click', (event) => {
+        if (event.defaultPrevented) return;
+        const button = event.target.closest('button[command^="--copy"]');
+        if (!button) return;
+        const target = document.getElementById(button.getAttribute('commandfor'));
+        if (target) copyFromTarget(button, target);
+    });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
+    const sharePanel = document.getElementById('share-panel');
+    if (sharePanel) {
+        sharePanel.addEventListener('click', (e) => {
+            const link = e.target.closest('a.share-item');
+            if (link && typeof sharePanel.hidePopover === 'function') {
+                sharePanel.hidePopover();
+            }
+        });
+    }
+
     const form = document.getElementById('signup-form');
     const actionInputs = document.querySelectorAll('input[name="action"]');
     const recaptchaContainer = document.getElementById('recaptcha-container');
@@ -29,6 +122,8 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     fetchUserCount();
+
+    if (!form) return;
 
     // Toggle UI based on action (Signup vs Remove)
     actionInputs.forEach(input => {
