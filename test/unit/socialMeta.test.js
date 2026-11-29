@@ -96,4 +96,36 @@ describe('Social Metadata & Assets (Issue #49)', () => {
         expect(twitterShareHref).toContain('utm_source%3Dtwitter');
         expect(twitterShareHref).toContain('utm_medium%3Dsocial');
     });
+
+    it('should render the Share popover button and menu items with icons and service names in index.html and visualization.html', () => {
+        for (const pagePath of [indexPath, statsPath]) {
+            const html = fs.readFileSync(pagePath, 'utf-8');
+            const $ = cheerio.load(html);
+
+            const trigger = $('.social-share button.share-trigger[popovertarget="share-panel"]');
+            expect(trigger.length).toBe(1);
+            expect(trigger.text().trim()).toBe('Share');
+
+            const panel = $('#share-panel[popover="auto"]');
+            expect(panel.length).toBe(1);
+
+            const expectedServices = [
+                'Share on X',
+                'Share on Facebook',
+                'Share on WhatsApp',
+                'Share via Email'
+            ];
+
+            for (const label of expectedServices) {
+                const item = panel.find(`a.share-item[title="${label}"]`);
+                expect(item.length).toBe(1);
+                expect(item.find('svg').length).toBe(1);
+                expect(item.find('span').text().trim()).toBe(label);
+            }
+
+            const copyBtn = panel.find('button.copy-button[command="--copy"][commandfor="share-url"]');
+            expect(copyBtn.length).toBe(1);
+            expect(copyBtn.find('span').text().trim()).toBe('Copy link');
+        }
+    });
 });
