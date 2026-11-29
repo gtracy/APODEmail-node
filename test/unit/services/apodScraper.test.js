@@ -248,6 +248,7 @@ describe('parseRss', () => {
         const result = parseRss(sampleRss);
         expect(result).not.toBeNull();
         expect(result.title).toBe('Sombrero Galaxy');
+        expect(result.date).toBe('2026-10-05');
         expect(result.media_type).toBe('image');
         expect(result.url).toBe('https://assets.science.nasa.gov/apod/sombrero.jpg');
         expect(result.copyright).toBe('John Doe');
@@ -258,6 +259,7 @@ describe('parseRss', () => {
         const result = parseRss(sampleRss, '2026-09-09');
         expect(result).not.toBeNull();
         expect(result.title).toBe('Winking Star Video');
+        expect(result.date).toBe('2026-09-09');
         expect(result.media_type).toBe('video');
         expect(result.url).toBe('https://assets.science.nasa.gov/apod/star.mp4');
         expect(result.copyright).toBe('Jane Astronomer');
