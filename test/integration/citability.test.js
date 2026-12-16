@@ -106,6 +106,7 @@ describe('AI Citability & Discovery Integration Tests', () => {
             expect(bodyText).toContain('free');
             expect(bodyText).toContain('daily');
             expect(bodyText).toContain('2009');
+            expect(bodyText).toContain('independently maintained by greg tracy since 2003');
             expect(bodyText).toContain('greg tracy');
         });
 
