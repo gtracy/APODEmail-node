@@ -11,8 +11,17 @@ on:
         required: true
         type: string
 
+permissions:
+  contents: read
+
 jobs:
+  ci:
+    uses: ./.github/workflows/ci.yaml
+    with:
+      ref: ${{ inputs.tag || github.ref }}
+
   deploy_prod:
+    needs: [ci]
     runs-on: ubuntu-latest
     permissions:
       contents: 'read'
