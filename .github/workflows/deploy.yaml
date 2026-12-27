@@ -16,12 +16,39 @@ permissions:
 
 jobs:
   ci:
+    if: github.event_name == 'push'
     uses: ./.github/workflows/ci.yaml
-    with:
-      ref: ${{ inputs.tag || github.ref }}
+
+  # Manual workflow_dispatch accepts an arbitrary tag input, so run the
+  # test suites without Actions caching to avoid default-branch cache
+  # poisoning while still testing the exact tag being deployed.
+  test_dispatch:
+    if: github.event_name == 'workflow_dispatch'
+    name: Verify dispatched tag
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm test
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -r email/requirements.txt
+      - run: python -m unittest discover -s email/tests -v
 
   deploy_prod:
-    needs: [ci]
+    needs: [ci, test_dispatch]
+    if: >-
+      always() &&
+      ((github.event_name == 'push' && needs.ci.result == 'success') ||
+       (github.event_name == 'workflow_dispatch' && needs.test_dispatch.result == 'success'))
     runs-on: ubuntu-latest
     permissions:
       contents: 'read'
