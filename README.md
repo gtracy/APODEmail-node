@@ -28,10 +28,11 @@ Cron schedules (`cron.yaml`) are deployed separately, because
   `gcloud app deploy cron.yaml` whenever `cron.yaml` changes on `main`
   (and can be run manually), so a cron-only change does not need a tag.
 
-Both workflows authenticate with the `GCP_SA_KEY` secret; that service
-account needs App Engine / Cloud Scheduler deploy permissions
-(e.g. `roles/appengine.appAdmin` or `roles/cloudscheduler.admin`) for the
-cron deploy step to succeed.
+Both workflows run the `CI` workflow (`.github/workflows/ci.yaml`) first
+and only deploy if all test suites pass. Both also authenticate with the
+`GCP_SA_KEY` secret; that service account needs App Engine / Cloud
+Scheduler deploy permissions (e.g. `roles/appengine.appAdmin` or
+`roles/cloudscheduler.admin`) for the cron deploy step to succeed.
 
 ### Manually deploying cron.yaml
 

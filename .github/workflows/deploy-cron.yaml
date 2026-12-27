@@ -12,8 +12,15 @@ on:
       - 'cron.yaml'
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
+  ci:
+    uses: ./.github/workflows/ci.yaml
+
   deploy_cron:
+    needs: [ci]
     runs-on: ubuntu-latest
     permissions:
       contents: 'read'
