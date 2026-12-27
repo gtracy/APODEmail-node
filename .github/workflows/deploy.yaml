@@ -58,3 +58,13 @@ jobs:
           promote: true
           stop_previous_version: true
           flags: '--verbosity=debug'
+
+      # deploy-appengine only deploys app.yaml by default, so deploy
+      # cron.yaml explicitly. Requires the GCP_SA_KEY service account to
+      # have App Engine / Cloud Scheduler deploy permissions
+      # (e.g. roles/appengine.appAdmin or roles/cloudscheduler.admin).
+      - name: 'Set up gcloud'
+        uses: 'google-github-actions/setup-gcloud@v2'
+
+      - name: 'Deploy cron.yaml'
+        run: gcloud app deploy cron.yaml --project='${{ secrets.GCP_PROJECT_ID }}' --quiet
