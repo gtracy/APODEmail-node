@@ -1,9 +1,8 @@
 name: Deploy Production
 
 on:
-  push:
-    tags:
-      - '*' # Triggers on ANY tag push
+  release:
+    types: [published]
   workflow_dispatch:
     inputs:
       tag:
@@ -16,7 +15,7 @@ permissions:
 
 jobs:
   ci:
-    if: github.event_name == 'push'
+    if: github.event_name == 'release'
     uses: ./.github/workflows/ci.yaml
 
   # Manual workflow_dispatch accepts an arbitrary tag input, so run the
@@ -47,7 +46,7 @@ jobs:
     needs: [ci, test_dispatch]
     if: >-
       always() &&
-      ((github.event_name == 'push' && needs.ci.result == 'success') ||
+      ((github.event_name == 'release' && needs.ci.result == 'success') ||
        (github.event_name == 'workflow_dispatch' && needs.test_dispatch.result == 'success'))
     runs-on: ubuntu-latest
     permissions:
@@ -59,13 +58,14 @@ jobs:
         with:
           # On manual dispatch, check out the tag supplied via the UI
           # instead of the branch selected in the dropdown.
-          ref: ${{ inputs.tag || github.ref }}
+          ref: ${{ inputs.tag || github.event.release.tag_name || github.ref }}
 
       # SANITIZATION STEP
       - name: Sanitize Version
         id: vars
+        env:
+          RAW_TAG: ${{ inputs.tag || github.event.release.tag_name || github.ref_name }}
         run: |
-          RAW_TAG='${{ inputs.tag || github.ref_name }}'
           # Strip a leading refs/tags/ prefix if the user pasted a full ref
           RAW_TAG="${RAW_TAG#refs/tags/}"
           # Lowercase -> Replace separators with hyphens -> Remove illegal chars
